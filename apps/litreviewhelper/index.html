@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Reading List</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Reading list for the Dropbox Library.
+   Dropbox is the only store: Library/_index.json (paper details, written by
+   _tools/build_bib.py), Library/_reading.json (status, projects, links), and
+   notes-<CODE>.md / handwriting/ inside each paper's folder. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededea);--mute:light-dark(#5d5d59,#a7a7a2);--plane:light-dark(#ecece8,#262624);--line:light-dark(#d8d8d4,#3a3a37);--hi:#ffe600;--hiInk:#111}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 64px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:16px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.sub{color:var(--mute);margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+select,input[type=text],input[type=url],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:110px;resize:vertical}
+#q{flex:1 1 220px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button.pri{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.inbox{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--plane);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.inbox b{font-variant-numeric:tabular-nums}
+.inbox .flag{background:var(--hi);color:var(--hiInk);border-radius:4px;padding:1px 8px;font-weight:700}
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.rail button{border:0;border-radius:0;border-right:1px solid var(--line);min-height:64px;padding:8px 10px;text-align:left;display:block}
+.rail button:last-child{border-right:0}
+.rail button b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rail button span{font-size:13px;color:var(--mute)}
+.rail button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rail button[aria-pressed=true] span{color:inherit}
+.list{display:grid;gap:10px}
+.slip{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}
+.slip.st-Archive{opacity:.62}
+.act{grid-column:1/-1;justify-self:start;font-size:13px;font-weight:700;padding:3px 9px;border-radius:4px;background:var(--plane)}
+.st-Source .act,.st-File .act{background:var(--hi);color:var(--hiInk)}
+.st-InitialReview .act{background:var(--ink);color:var(--bg)}
+.ttl{font-size:18px;font-weight:600;line-height:1.3;margin:2px 0 0}
+.ttl a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+.ttl a:hover{text-decoration-color:var(--hi);text-decoration-thickness:3px}
+.meta{color:var(--mute);font-size:15px}
+.extra{font-size:14px;margin-top:2px}
+.extra a{color:inherit;margin-right:10px;cursor:pointer}
+.ctl{grid-row:2/span 2;grid-column:2}
+.ctl select{min-width:150px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;border:1px solid var(--ink);border-radius:999px;padding:2px 4px 2px 10px}
+.chip button{min-height:28px;width:28px;padding:0;border:0;border-radius:999px;font-size:16px;justify-content:center}
+.chips select{min-height:34px;padding:4px 8px;font-size:14px}
+.more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.more button{min-height:38px;font-size:14px}
+.panel{grid-column:1/-1;border-top:1px solid var(--line);margin-top:8px;padding-top:12px;display:grid;gap:12px}
+.note{background:var(--plane);border-radius:6px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:15px}
+.note small{display:block;color:var(--mute);margin-bottom:4px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>input[type=url]{flex:1 1 240px}
+label.up{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px dashed var(--ink);border-radius:6px;cursor:pointer;font-size:15px;position:relative}
+label.up input{position:absolute;opacity:0;width:1px;height:1px}
+.msg{color:var(--mute);font-size:14px}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+#status{min-height:1.5em;color:var(--mute);font-size:14px;margin:-6px 0 12px}
+.signin{max-width:560px;border:1px solid var(--ink);border-radius:8px;padding:20px;display:grid;gap:12px}
+.signin input{width:100%}
+details{color:var(--mute);font-size:14px;margin-top:28px}
+@media(max-width:720px){.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.rail button:nth-child(3){border-right:0}.rail button:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.slip{grid-template-columns:minmax(0,1fr)}.ctl{grid-row:auto;grid-column:1}.ctl select{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Reading list</h1><p class="sub">Your Dropbox Library, and what to do with each paper next.</p></div>
+    <div class="row"><button type="button" id="refresh" hidden>Refresh</button></div>
+  </header>
+  <div id="auth"></div>
+  <div id="app" hidden>
+    <div class="inbox" id="inbox"></div>
+    <div class="bar">
+      <select id="proj" aria-label="Project"><option value="all">All projects</option></select>
+      <input id="q" type="text" placeholder="Search author, title, year" aria-label="Search">
+    </div>
+    <div class="rail" id="rail" role="group" aria-label="Filter by status"></div>
+    <p id="status"></p>
+    <div class="list" id="list"></div>
+    <details><summary>Projects and sign-out</summary>
+      <div class="row" style="margin-top:10px"><input type="text" id="pcode" placeholder="Code, e.g. CP" aria-label="Project code" style="width:9em"><input type="text" id="pname" placeholder="Project name" aria-label="Project name"><button type="button" id="padd">Add project</button></div>
+      <p><button type="button" id="signout">Sign out of Dropbox on this device</button></p>
+    </details>
+  </div>
+</div>
+<script>
+{
+// ---- settings ----
+const APP_KEY = "szvt7x1qbp90kj1";
+const REDIRECT = "https://randywhill.github.io/apps/litreviewhelper/";
+const LIB = "/Library";
+const ST = ["Source", "Initial Review", "Read", "File", "Archive"];
+const ACT = {"Source": "Find a source", "Initial Review": "Review: is it relevant?", "Read": "Read and take notes", "File": "Notes done: keep in the Library", "Archive": "Archived"};
+const IMG = /\.(jpe?g|png|heic|heif|webp|gif)$/i;
+
+// ---- helpers ----
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const safe = u => /^https:\/\//i.test(u || "") ? u : "";
+const pad = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const stamp = () => { const d = new Date(); return today() + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); };
+const say = t => { $("#status").textContent = t; };
+const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const local = location.protocol === "file:";
+
+// ---- Dropbox sign-in (PKCE; no secret in this page) ----
+async function startAuth() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  store.set("rl_verifier", verifier);
+  const p = new URLSearchParams({client_id: APP_KEY, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", token_access_type: "offline"});
+  if (!local) p.set("redirect_uri", REDIRECT);
+  const url = "https://www.dropbox.com/oauth2/authorize?" + p;
+  if (local) { window.open(url, "_blank"); showAuth(true); } else location.href = url;
+}
+async function finishAuth(code) {
+  const body = new URLSearchParams({grant_type: "authorization_code", code: code.trim(), client_id: APP_KEY, code_verifier: store.get("rl_verifier") || ""});
+  if (!local) body.set("redirect_uri", REDIRECT);
+  const r = await fetch("https://api.dropboxapi.com/oauth2/token", {method: "POST", body});
+  if (!r.ok) throw new Error("Dropbox refused the sign-in (" + r.status + "). Try again.");
+  const t = await r.json();
+  store.set("rl_refresh", t.refresh_token);
+  store.set("rl_access", t.access_token);
+  store.set("rl_expires", String(Date.now() + (t.expires_in - 60) * 1000));
+}
+async function token() {
+  if (store.get("rl_access") && Date.now() < +store.get("rl_expires")) return store.get("rl_access");
+  const rt = store.get("rl_refresh"); if (!rt) throw new Error("signed-out");
+  const r = await fetch("https://api.dropboxapi.com/oauth2/token", {method: "POST", body: new URLSearchParams({grant_type: "refresh_token", refresh_token: rt, client_id: APP_KEY})});
+  if (!r.ok) { store.del("rl_refresh"); throw new Error("signed-out"); }
+  const t = await r.json();
+  store.set("rl_access", t.access_token);
+  store.set("rl_expires", String(Date.now() + (t.expires_in - 60) * 1000));
+  return t.access_token;
+}
+
+// ---- Dropbox API ----
+const argHdr = o => JSON.stringify(o).replace(/[\u007f-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+async function rpc(endpoint, body) {
+  const r = await fetch("https://api.dropboxapi.com/2/" + endpoint, {method: "POST", headers: {Authorization: "Bearer " + await token(), "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (r.status === 409) { const e = new Error("conflict"); e.conflict = true; e.detail = await r.json().catch(() => ({})); throw e; }
+  if (!r.ok) throw new Error("Dropbox error " + r.status);
+  return r.json();
+}
+async function download(path) {
+  const r = await fetch("https://content.dropboxapi.com/2/files/download", {method: "POST", headers: {Authorization: "Bearer " + await token(), "Dropbox-API-Arg": argHdr({path})}});
+  if (r.status === 409) return null;
+  if (!r.ok) throw new Error("Dropbox error " + r.status);
+  const text = await r.text();
+  let rev = null;
+  try { rev = JSON.parse(r.headers.get("Dropbox-API-Result")).rev; } catch (e) { rev = (await rpc("files/get_metadata", {path})).rev; }
+  return {text, rev};
+}
+async function upload(path, content, mode, autorename = false) {
+  const r = await fetch("https://content.dropboxapi.com/2/files/upload", {method: "POST", headers: {Authorization: "Bearer " + await token(), "Dropbox-API-Arg": argHdr({path, mode, autorename, mute: true}), "Content-Type": "application/octet-stream"}, body: content});
+  if (r.status === 409) { const e = new Error("conflict"); e.conflict = true; throw e; }
+  if (!r.ok) throw new Error("Dropbox error " + r.status);
+  return r.json();
+}
+async function listLibrary() {
+  let r = await rpc("files/list_folder", {path: LIB, recursive: true, limit: 2000});
+  let out = r.entries;
+  while (r.has_more) { r = await rpc("files/list_folder/continue", {cursor: r.cursor}); out = out.concat(r.entries); }
+  return out;
+}
+
+// ---- state ----
+let index = {}, state = {projects: [], papers: {}}, stateRev = null, folders = {}, inbox = [], pendingHand = 0;
+const f = {status: "active", proj: "all", q: ""};
+const open = new Set(), drafts = {}, notesCache = {};
+const pname = c => (state.projects.find(p => p.code === c) || {name: c}).name;
+const paper = k => state.papers[k] || (state.papers[k] = {status: (folders[k] && folders[k].docs.length) ? "Initial Review" : "Source", projects: [], link: "", updated: today()});
+
+async function loadState() {
+  const s = await download(LIB + "/_reading.json");
+  if (s) { state = JSON.parse(s.text); stateRev = s.rev; } else { stateRev = null; }
+  state.projects = state.projects || []; state.papers = state.papers || {};
+}
+async function mutate(fn) {
+  for (let i = 0; i < 4; i++) {
+    fn(state);
+    try {
+      const res = await upload(LIB + "/_reading.json", JSON.stringify(state, null, 1), stateRev ? {".tag": "update", update: stateRev} : "add");
+      stateRev = res.rev; render(); return true;
+    } catch (e) {
+      if (!e.conflict) { say("Couldn't save: " + e.message); return false; }
+      await loadState();
+    }
+  }
+  say("Couldn't save: the list kept changing on another device. Refresh and try again.");
+  return false;
+}
+
+async function loadAll() {
+  say("Loading from Dropbox…");
+  const [entries, idx] = await Promise.all([listLibrary(), download(LIB + "/_index.json"), loadState()]);
+  index = idx ? (JSON.parse(idx.text).papers || {}) : {};
+  folders = {}; inbox = []; pendingHand = 0;
+  const lower = LIB.toLowerCase() + "/";
+  const files = [];
+  for (const e of entries) {
+    const rel = e.path_display.slice(LIB.length + 1); if (!rel) continue;
+    const parts = rel.split("/");
+    if (parts[0] === "_new" && e[".tag"] === "file" && parts.length === 2 && !parts[1].startsWith(".")) inbox.push(parts[1]);
+    if (parts[0].startsWith("_") || parts[0].startsWith(".")) continue;
+    if (parts.length === 1 && e[".tag"] === "folder") folders[parts[0]] = folders[parts[0]] || {docs: [], notes: [], hand: [], handDone: new Set()};
+    else if (e[".tag"] === "file") files.push(parts);
+  }
+  for (const p of files) {
+    const fo = folders[p[0]]; if (!fo) continue;
+    if (p.length === 2 && /\.(pdf|epub)$/i.test(p[1])) fo.docs.push(p[1]);
+    if (p.length === 2 && /^notes-.+\.md$/i.test(p[1])) fo.notes.push(p[1]);
+    if (p.length === 3 && p[1] === "handwriting") { if (IMG.test(p[2])) fo.hand.push(p[2]); else if (/\.md$/i.test(p[2])) fo.handDone.add(p[2].replace(/\.md$/i, "")); }
+  }
+  for (const k in folders) { const fo = folders[k]; fo.docs.sort(); pendingHand += fo.hand.filter(h => !fo.handDone.has(h.replace(IMG, ""))).length; }
+  say("");
+  renderProj(); render();
+}
+
+// ---- rendering ----
+const rows = () => Object.keys(folders).map(k => ({key: k, info: index[k] || {title: k.replace(/_/g, " "), authors: "", year: "", venue: "", kind: ""}, st: paper(k), fo: folders[k]}));
+function visible() {
+  const q = f.q.toLowerCase();
+  return rows().filter(r =>
+    (f.status === "all" || (f.status === "active" ? r.st.status !== "Archive" : r.st.status === f.status)) &&
+    (f.proj === "all" || (r.st.projects || []).includes(f.proj)) &&
+    (!q || (r.info.authors + " " + r.info.title + " " + r.info.year + " " + r.info.venue + " " + r.key).toLowerCase().includes(q))
+  ).sort((a, b) => ST.indexOf(a.st.status) - ST.indexOf(b.st.status) || a.key.localeCompare(b.key));
+}
+function renderInbox() {
+  const n = inbox.length;
+  $("#inbox").innerHTML = `<span>${n ? `<span class="flag">${n} file${n === 1 ? "" : "s"} in _new</span>` : "Nothing in _new"}</span>
+    <span>${pendingHand ? `<span class="flag">${pendingHand} handwriting page${pendingHand === 1 ? "" : "s"} to transcribe</span>` : "No handwriting waiting"}</span>
+    ${n || pendingHand ? `<span class="msg">Ask Claude to "process the library".</span>` : ""}`;
+}
+function renderRail() {
+  const all = rows().filter(r => f.proj === "all" || (r.st.projects || []).includes(f.proj));
+  const n = s => all.filter(r => r.st.status === s).length;
+  const items = [["active", "Active", all.filter(r => r.st.status !== "Archive").length]].concat(ST.map(s => [s, s, n(s)]));
+  $("#rail").innerHTML = items.map(([v, l, c]) => `<button type="button" data-s="${esc(v)}" aria-pressed="${f.status === v}"><b>${c}</b><span>${esc(l)}</span></button>`).join("");
+}
+function slip(r) {
+  const k = esc(r.key), st = r.st, info = r.info, fo = r.fo, projs = st.projects || [];
+  const link = safe(st.link);
+  const title = fo.docs.length ? `<a data-a="openpdf" data-f="${esc(fo.docs[0])}" role="link" tabindex="0">${esc(info.title.replace(/--/g, "–"))}</a>` : link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(info.title.replace(/--/g, "–"))}</a>` : esc(info.title.replace(/--/g, "–"));
+  const src = fo.docs.length ? (fo.docs.length > 1 ? `PDF in Library (${fo.docs.length} files)` : "PDF in Library") : link ? "Online link" : "No source yet";
+  const add = state.projects.filter(p => !projs.includes(p.code));
+  const isOpen = open.has(r.key);
+  const handWaiting = fo.hand.filter(h => !fo.handDone.has(h.replace(IMG, ""))).length;
+  let panel = "";
+  if (isOpen) {
+    const d = drafts[r.key] || {};
+    const cached = notesCache[r.key];
+    panel = `<div class="panel">
+      ${cached === undefined ? `<p class="msg">Loading notes…</p>` : cached.length ? cached.map(n => `<div class="note"><small>${esc(n.name)}</small>${esc(n.text)}</div>`).join("") : `<p class="msg">No notes yet.</p>`}
+      ${handWaiting ? `<p class="msg">${handWaiting} handwriting page${handWaiting === 1 ? "" : "s"} saved here, waiting for Claude to transcribe.</p>` : ""}
+      <div class="row">
+        <select data-a="nproj" aria-label="Notes are for project">${projs.map(c => `<option value="${esc(c)}"${d.proj === c ? " selected" : ""}>${esc(pname(c))}</option>`).join("")}<option value="general"${d.proj === "general" ? " selected" : ""}>General</option></select>
+        <label class="up">Add handwritten page<input type="file" accept="image/*" data-a="hand"></label>
+      </div>
+      <textarea data-a="ntext" placeholder="Type a note. It is added to this paper's notes file for the project you pick.">${esc(d.text || "")}</textarea>
+      <div class="row"><button type="button" class="pri" data-a="nsave">Save note</button><span class="msg" data-msg></span></div>
+      ${!fo.docs.length ? `<div class="row"><input type="url" data-a="link" placeholder="https:// link to an online copy" value="${esc(st.link || "")}" aria-label="Online link"><button type="button" data-a="lsave">Save link</button></div>` : ""}
+    </div>`;
+  }
+  return `<article class="slip st-${st.status.replace(/\s/g, "")}" data-k="${k}">
+    <span class="act">${esc(ACT[st.status] || st.status)}</span>
+    <div>
+      <p class="ttl">${title}</p>
+      <div class="meta">${esc(info.authors)}${info.year ? " (" + esc(info.year) + ")" : ""}. ${esc(info.venue)}${info.kind ? " · " + esc(info.kind) : ""} · ${esc(src)}</div>
+      ${fo.docs.length > 1 ? `<div class="extra">${fo.docs.map(x => `<a data-a="openpdf" data-f="${esc(x)}" role="link" tabindex="0">${esc(x.replace(r.key, "").replace(/^_/, "") || x)}</a>`).join("")}</div>` : ""}
+      <div class="chips">${projs.map(c => `<span class="chip">${esc(pname(c))}<button type="button" data-a="rm" data-p="${esc(c)}" aria-label="Remove from ${esc(pname(c))}">×</button></span>`).join("")}
+        ${add.length ? `<select data-a="add" aria-label="Add to project"><option value="">+ Project</option>${add.map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join("")}</select>` : ""}</div>
+    </div>
+    <div class="ctl"><select data-a="st" aria-label="Status">${ST.map(s => `<option${s === st.status ? " selected" : ""}>${s}</option>`).join("")}</select></div>
+    <div class="more"><button type="button" data-a="tog" aria-expanded="${isOpen}">${isOpen ? "Close notes" : `Notes${fo.notes.length ? " (" + fo.notes.length + " file" + (fo.notes.length > 1 ? "s" : "") + ")" : ""}`}</button></div>
+    ${panel}
+  </article>`;
+}
+function render() {
+  renderInbox(); renderRail();
+  const v = visible();
+  $("#list").innerHTML = v.length ? v.map(slip).join("") : `<p class="empty">Nothing here. Try another status or project.</p>`;
+}
+function renderProj() {
+  const cur = f.proj;
+  $("#proj").innerHTML = `<option value="all">All projects</option>` + state.projects.map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join("");
+  $("#proj").value = state.projects.some(p => p.code === cur) ? cur : "all";
+  f.proj = $("#proj").value;
+}
+
+// ---- actions ----
+async function loadNotes(k) {
+  const fo = folders[k];
+  const out = [];
+  for (const n of fo.notes) { const d = await download(LIB + "/" + k + "/" + n); if (d) out.push({name: n, text: d.text.replace(/^---[\s\S]*?---\s*/, "")}); }
+  notesCache[k] = out; render();
+}
+async function appendNote(k, code, text) {
+  const name = "notes-" + code + ".md", path = LIB + "/" + k + "/" + name;
+  for (let i = 0; i < 4; i++) {
+    const cur = await download(path);
+    const head = cur ? cur.text.replace(/\s+$/, "") : `---\ncitekey: ${k}\nproject: ${code}\n---\n\n# ${k} — ${code}`;
+    try {
+      await upload(path, head + `\n\n## ${today()} · from the reading list\n\n${text}\n`, cur ? {".tag": "update", update: cur.rev} : "add");
+      if (!folders[k].notes.includes(name)) folders[k].notes.push(name);
+      return;
+    } catch (e) { if (!e.conflict) throw e; }
+  }
+  throw new Error("the notes file kept changing");
+}
+async function openDoc(k, file) {
+  const w = window.open("", "_blank");
+  try {
+    const r = await rpc("files/get_temporary_link", {path: LIB + "/" + k + "/" + file});
+    if (w) w.location = r.link; else location.href = r.link;
+  } catch (e) { if (w) w.close(); say("Couldn't open that file: " + e.message); }
+}
+
+$("#rail").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; f.status = b.dataset.s; render(); });
+$("#proj").addEventListener("change", e => { f.proj = e.target.value; render(); });
+$("#q").addEventListener("input", e => { f.q = e.target.value; render(); });
+$("#refresh").addEventListener("click", () => { for (const k in notesCache) delete notesCache[k]; loadAll().catch(fail); });
+$("#signout").addEventListener("click", () => { ["rl_refresh", "rl_access", "rl_expires"].forEach(store.del); location.reload(); });
+$("#padd").addEventListener("click", () => {
+  const code = $("#pcode").value.trim().replace(/[^A-Za-z0-9]/g, ""), name = $("#pname").value.trim();
+  if (!code || !name || state.projects.some(p => p.code === code)) { say("Give the project a new short code and a name."); return; }
+  mutate(s => { if (!s.projects.some(p => p.code === code)) s.projects.push({code, name}); }).then(ok => { if (ok) { $("#pcode").value = ""; $("#pname").value = ""; renderProj(); render(); } });
+});
+
+$("#list").addEventListener("click", async e => {
+  const el = e.target.closest("[data-a]"); if (!el) return;
+  const s = el.closest(".slip"), k = s.dataset.k, a = el.dataset.a;
+  if (a === "openpdf") { e.preventDefault(); openDoc(k, el.dataset.f); }
+  if (a === "tog") { if (open.has(k)) open.delete(k); else { open.add(k); if (notesCache[k] === undefined) loadNotes(k).catch(fail); } render(); }
+  if (a === "rm") mutate(st => { const p = st.papers[k] || paper(k); p.projects = (p.projects || []).filter(c => c !== el.dataset.p); p.updated = today(); });
+  if (a === "nsave") {
+    const t = s.querySelector("[data-a=ntext]").value.trim(); if (!t) return;
+    const code = s.querySelector("[data-a=nproj]").value || "general";
+    const m = s.querySelector("[data-msg]"); el.disabled = true; m.textContent = "Saving…";
+    try { await appendNote(k, code, t); delete drafts[k]; delete notesCache[k]; await loadNotes(k); }
+    catch (err) { el.disabled = false; m.textContent = "Couldn't save: " + err.message; }
+  }
+  if (a === "lsave") {
+    const u = s.querySelector("[data-a=link]").value.trim();
+    if (u && !safe(u)) { s.querySelector("[data-msg]").textContent = "Links must start with https://"; return; }
+    mutate(st => { const p = st.papers[k] || paper(k); p.link = u; if (u && p.status === "Source") p.status = "Initial Review"; p.updated = today(); });
+  }
+});
+$("#list").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.a === "openpdf") e.target.click(); });
+$("#list").addEventListener("input", e => {
+  const s = e.target.closest(".slip"); if (!s) return;
+  if (e.target.dataset.a === "ntext") drafts[s.dataset.k] = {...(drafts[s.dataset.k] || {}), text: e.target.value};
+});
+$("#list").addEventListener("change", async e => {
+  const el = e.target, s = el.closest(".slip"); if (!s) return;
+  const k = s.dataset.k, a = el.dataset.a;
+  if (a === "st") mutate(st => { const p = st.papers[k] || paper(k); p.status = el.value; p.updated = today(); });
+  if (a === "add" && el.value) {
+    const code = el.value;
+    await mutate(st => { const p = st.papers[k] || paper(k); if (!(p.projects || []).includes(code)) p.projects = [...(p.projects || []), code]; p.updated = today(); });
+  }
+  if (a === "nproj") drafts[k] = {...(drafts[k] || {}), proj: el.value};
+  if (a === "hand" && el.files[0]) {
+    const file = el.files[0], m = s.querySelector("[data-msg]");
+    const ext = (file.name.match(/\.[A-Za-z0-9]+$/) || [".jpg"])[0].toLowerCase();
+    m.textContent = "Saving the page to Dropbox…";
+    try {
+      const name = stamp() + ext;
+      await upload(LIB + "/" + k + "/handwriting/" + name, file, "add", true);
+      folders[k].hand.push(name); pendingHand++;
+      m.textContent = "Saved. Claude will transcribe it next time you ask it to process the library.";
+      renderInbox();
+    } catch (err) { m.textContent = "Couldn't save the image: " + err.message; }
+  }
+});
+
+// ---- start ----
+function fail(e) {
+  if (e && e.message === "signed-out") { showAuth(false); return; }
+  say(e && e.message ? e.message : "Something went wrong talking to Dropbox.");
+}
+function showAuth(waitingForCode) {
+  $("#app").hidden = true; $("#refresh").hidden = true;
+  $("#auth").innerHTML = `<div class="signin">
+    <p><b>Connect this ${local ? "browser" : "device"} to your Dropbox.</b> The page reads and writes only through your own Dropbox sign-in; nothing is stored anywhere else.</p>
+    <div class="row"><button type="button" class="pri" id="go">Sign in with Dropbox</button></div>
+    ${local ? `<p class="msg">${waitingForCode ? "Approve access in the Dropbox tab, then copy the code it shows and paste it here." : "Because this page is opened from a file, Dropbox will show you a code to paste back here."}</p>
+    <div class="row"><input type="text" id="code" placeholder="Paste the code from Dropbox" aria-label="Code from Dropbox"><button type="button" id="usecode">Connect</button></div>` : ""}
+    <p class="msg" id="authmsg"></p></div>`;
+  $("#go").addEventListener("click", () => startAuth().catch(err => { $("#authmsg").textContent = err.message; }));
+  if (local) $("#usecode").addEventListener("click", async () => {
+    try { await finishAuth($("#code").value); boot(); } catch (err) { $("#authmsg").textContent = err.message; }
+  });
+}
+async function boot() {
+  $("#auth").innerHTML = ""; $("#app").hidden = false; $("#refresh").hidden = false;
+  try { await loadAll(); } catch (e) { fail(e); }
+}
+(async () => {
+  const code = new URLSearchParams(location.search).get("code");
+  if (code && !local) {
+    try { await finishAuth(code); history.replaceState(null, "", location.pathname); }
+    catch (e) { showAuth(false); $("#authmsg").textContent = e.message; return; }
+  }
+  if (store.get("rl_refresh")) boot(); else showAuth(false);
+})();
+}
+</script>
+</body>
+</html>
