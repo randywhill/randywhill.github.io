@@ -39,9 +39,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .rail button[aria-pressed=true] span{color:inherit}
 .list{display:grid;gap:10px}
 .slip{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}
-.slip.st-Archive{opacity:.62}
+.slip.st-Archive,.slip.st-File{opacity:.7}
 .act{grid-column:1/-1;justify-self:start;font-size:13px;font-weight:700;padding:3px 9px;border-radius:4px;background:var(--plane)}
-.st-Source .act,.st-File .act{background:var(--hi);color:var(--hiInk)}
+.st-Source .act{background:var(--hi);color:var(--hiInk)}
 .st-InitialReview .act{background:var(--ink);color:var(--bg)}
 .ttl{font-size:18px;font-weight:600;line-height:1.3;margin:2px 0 0}
 .ttl a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
@@ -103,7 +103,8 @@ const APP_KEY = "szvt7x1qbp90kj1";
 const REDIRECT = "https://randywhill.github.io/apps/litreviewhelper/";
 const LIB = "/Library";
 const ST = ["Source", "Initial Review", "Read", "File", "Archive"];
-const ACT = {"Source": "Find a source", "Initial Review": "Review: is it relevant?", "Read": "Read and take notes", "File": "Notes done: keep in the Library", "Archive": "Archived"};
+const ACT = {"Source": "Find a source", "Initial Review": "Review: is it relevant?", "Read": "Read and take notes", "File": "Filed", "Archive": "Archived"};
+const DONE = ["File", "Archive"];
 const IMG = /\.(jpe?g|png|heic|heif|webp|gif)$/i;
 
 // ---- helpers ----
@@ -237,21 +238,22 @@ const rows = () => Object.keys(folders).map(k => ({key: k, info: index[k] || {ti
 function visible() {
   const q = f.q.toLowerCase();
   return rows().filter(r =>
-    (f.status === "all" || (f.status === "active" ? r.st.status !== "Archive" : r.st.status === f.status)) &&
+    (f.status === "all" || (f.status === "active" ? !DONE.includes(r.st.status) : r.st.status === f.status)) &&
     (f.proj === "all" || (r.st.projects || []).includes(f.proj)) &&
     (!q || (r.info.authors + " " + r.info.title + " " + r.info.year + " " + r.info.venue + " " + r.key).toLowerCase().includes(q))
   ).sort((a, b) => ST.indexOf(a.st.status) - ST.indexOf(b.st.status) || a.key.localeCompare(b.key));
 }
 function renderInbox() {
-  const n = inbox.length;
+  const n = inbox.length, unchecked = state.projects.filter(p => p.archiveChecked === false);
   $("#inbox").innerHTML = `<span>${n ? `<span class="flag">${n} file${n === 1 ? "" : "s"} in _new</span>` : "Nothing in _new"}</span>
     <span>${pendingHand ? `<span class="flag">${pendingHand} handwriting page${pendingHand === 1 ? "" : "s"} to transcribe</span>` : "No handwriting waiting"}</span>
-    ${n || pendingHand ? `<span class="msg">Ask Claude to "process the library".</span>` : ""}`;
+    ${unchecked.length ? `<span class="flag">New project${unchecked.length > 1 ? "s" : ""} ${esc(unchecked.map(p => p.name).join(", "))}: filed and archived papers not yet checked</span>` : ""}
+    ${n || pendingHand || unchecked.length ? `<span class="msg">Ask Claude to "process the library".</span>` : ""}`;
 }
 function renderRail() {
   const all = rows().filter(r => f.proj === "all" || (r.st.projects || []).includes(f.proj));
   const n = s => all.filter(r => r.st.status === s).length;
-  const items = [["active", "Active", all.filter(r => r.st.status !== "Archive").length]].concat(ST.map(s => [s, s, n(s)]));
+  const items = [["active", "Active", all.filter(r => !DONE.includes(r.st.status)).length]].concat(ST.map(s => [s, s, n(s)]));
   $("#rail").innerHTML = items.map(([v, l, c]) => `<button type="button" data-s="${esc(v)}" aria-pressed="${f.status === v}"><b>${c}</b><span>${esc(l)}</span></button>`).join("");
 }
 function slip(r) {
@@ -340,7 +342,7 @@ $("#signout").addEventListener("click", () => { ["rl_refresh", "rl_access", "rl_
 $("#padd").addEventListener("click", () => {
   const code = $("#pcode").value.trim().replace(/[^A-Za-z0-9]/g, ""), name = $("#pname").value.trim();
   if (!code || !name || state.projects.some(p => p.code === code)) { say("Give the project a new short code and a name."); return; }
-  mutate(s => { if (!s.projects.some(p => p.code === code)) s.projects.push({code, name}); }).then(ok => { if (ok) { $("#pcode").value = ""; $("#pname").value = ""; renderProj(); render(); } });
+  mutate(s => { if (!s.projects.some(p => p.code === code)) s.projects.push({code, name, archiveChecked: false}); }).then(ok => { if (ok) { $("#pcode").value = ""; $("#pname").value = ""; renderProj(); render(); } });
 });
 
 $("#list").addEventListener("click", async e => {
@@ -370,7 +372,21 @@ $("#list").addEventListener("input", e => {
 $("#list").addEventListener("change", async e => {
   const el = e.target, s = el.closest(".slip"); if (!s) return;
   const k = s.dataset.k, a = el.dataset.a;
-  if (a === "st") mutate(st => { const p = st.papers[k] || paper(k); p.status = el.value; p.updated = today(); });
+  if (a === "st" && el.value === "Archive") {
+    const projs = (state.papers[k] || paper(k)).projects || [];
+    let cited = [];
+    try {
+      for (const n of folders[k].notes) {
+        const d = await download(LIB + "/" + k + "/" + n);
+        if (d && /^cited:\s*yes/m.test(d.text)) cited.push(pname(n.replace(/^notes-|\.md$/g, "")));
+      }
+    } catch (err) { /* if notes can't be read, fall through to the plain question */ }
+    const msg = cited.length
+      ? `This paper is marked as cited in ${cited.join(", ")}. Archiving detaches it from every project, but it will stay in the bibliography of any draft that cites it. Archive it anyway?`
+      : projs.length ? `Archive this paper? It will be detached from ${projs.map(pname).join(", ")} and leave the reading list. Its folder, notes and summary stay in the Library.` : "Archive this paper?";
+    if (!confirm(msg)) { render(); return; }
+    mutate(st => { const p = st.papers[k] || paper(k); p.status = "Archive"; p.projects = []; p.updated = today(); });
+  } else if (a === "st") mutate(st => { const p = st.papers[k] || paper(k); p.status = el.value; p.updated = today(); });
   if (a === "add" && el.value) {
     const code = el.value;
     await mutate(st => { const p = st.papers[k] || paper(k); if (!(p.projects || []).includes(code)) p.projects = [...(p.projects || []), code]; p.updated = today(); });
