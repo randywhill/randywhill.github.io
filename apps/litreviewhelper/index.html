@@ -85,7 +85,7 @@ details{color:var(--mute);font-size:14px;margin-top:28px}
     <div class="inbox" id="inbox"></div>
     <div class="bar">
       <select id="proj" aria-label="Project"><option value="all">All projects</option></select>
-      <input id="q" type="text" placeholder="Search author, title, year" aria-label="Search">
+      <input id="q" type="text" placeholder="Search author, title, year (includes filed and archived)" aria-label="Search">
     </div>
     <div class="rail" id="rail" role="group" aria-label="Filter by status"></div>
     <p id="status"></p>
@@ -238,7 +238,7 @@ const rows = () => Object.keys(folders).map(k => ({key: k, info: index[k] || {ti
 function visible() {
   const q = f.q.toLowerCase();
   return rows().filter(r =>
-    (f.status === "all" || (f.status === "active" ? !DONE.includes(r.st.status) : r.st.status === f.status)) &&
+    (f.status === "all" || (f.status === "active" ? (q || !DONE.includes(r.st.status)) : r.st.status === f.status)) &&
     (f.proj === "all" || (r.st.projects || []).includes(f.proj)) &&
     (!q || (r.info.authors + " " + r.info.title + " " + r.info.year + " " + r.info.venue + " " + r.key).toLowerCase().includes(q))
   ).sort((a, b) => ST.indexOf(a.st.status) - ST.indexOf(b.st.status) || a.key.localeCompare(b.key));
